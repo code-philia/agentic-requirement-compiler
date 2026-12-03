@@ -116,6 +116,13 @@ class CodeEdits(Record):
     read_shared_groups: list[str] = Field(default_factory=list, description="Shared index group IDs to expand.")
 
 
+NON_WRITE_POLICY = """Return only a JSON array of calls listed in the supplied tool definitions.
+Put parameters directly beside tool, without a wrapper, Markdown, or prose.
+This stage does not write files. If reads are available, request only missing evidence
+and return reads separately from any registration or final result.
+"""
+
+
 EDIT_POLICY = """Return only a JSON array of tool calls. Each item contains tool and
 its necessary parameters directly beside tool, never under parameters/arguments.
 When the prepared schema or bootstrap data is incorrect/missing, return
@@ -671,11 +678,13 @@ async def ask_for_edits(model: str | object, system: str, task: dict[str, Any],
     from agents.model.prompt_input import format_task_input
     from agents.model.tool_sequence import ToolSequenceJSONError, parse_tool_sequence, tool_contract
     schema = response_type.model_json_schema()
+    contract = tool_contract(schema)
+    policy = EDIT_POLICY if {"add_file", "edit_file", "delete_file"} & contract["tools"].keys() else NON_WRITE_POLICY
     stage = str(task.get("model_stage") or response_type.__name__) + (
         "_" + str(task["node_id"]) if task.get("node_id") else "")
     content = await generate_text(resolved, [
-        {"role": "system", "content": system + "\n\n" + EDIT_POLICY},
-        {"role": "user", "content": format_task_input(task, tool_contract(schema))},
+        {"role": "system", "content": system + "\n\n" + policy},
+        {"role": "user", "content": format_task_input(task, contract)},
     ], stage=stage, workspace_root=workspace_root)
     # Repair serialization locally before restarting the substantive task. These
     # calls contain no requirements/source bundle and cannot execute file actions.

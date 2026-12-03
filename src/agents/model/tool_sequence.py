@@ -139,6 +139,10 @@ def parse_tool_sequence(text: str, schema: dict[str, Any]) -> dict[str, Any]:
     if any(not isinstance(call, dict) or not isinstance(call.get("tool"), str) for call in sequence):
         raise ValueError("Every call must be an object with a string tool name")
     names = [call["tool"] for call in sequence]
+    unavailable = sorted(set(names).difference(tools))
+    if unavailable:
+        raise ValueError(f"Unknown or unavailable tool(s): {unavailable!r}. "
+                         f"Allowed tools for this stage: {sorted(tools)!r}.")
     reads = {"read_file", "read_shared", "read_shared_group"}
     if any(name in reads for name in names) and any(name not in reads for name in names):
         raise ValueError("Return reading calls alone, without writes or registrations")
@@ -147,8 +151,6 @@ def parse_tool_sequence(text: str, schema: dict[str, Any]) -> dict[str, Any]:
     if "report_database_gap" in names and len(sequence) != 1:
         raise ValueError("report_database_gap must be returned alone")
     for call in sequence:
-        if not isinstance(call, dict) or call.get("tool") not in tools:
-            raise ValueError("Unknown or unavailable tool")
         name = call["tool"]
         spec = tools[name]
         params = {key: value for key, value in call.items() if key != "tool"}

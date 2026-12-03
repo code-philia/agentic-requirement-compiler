@@ -48,8 +48,10 @@ DISCOVERY_PROMPT = """Resolve only the shared_need raised by the current require
 Do not analyze the whole requirement tree or design future shared infrastructure.
 Return only the supplied tool calls as a JSON array. First inspect the catalog and supplied source:
 reuse actual existing exports rather than create a parallel implementation.
-Use register_shared with stable files and a short source contract, or read_file calls
-alone to request missing evidence. Use report_database_gap(need) only when required
+Use register_shared with stable file paths and a short source contract, or read_file calls
+alone to request missing evidence. In register_shared, list paths only in files and
+reuse_files; do not generate file contents. File creation and edits happen later in
+shared implementation. Use report_database_gap(need) only when required
 persistence cannot be implemented on the prepared schema; never add schema or seeds.
 Owned files belong under backend/src/shared or frontend/src/shared for web,
 app/shared for CLI, or app/src/main/java/<package>/shared for Android.
@@ -61,7 +63,7 @@ An existing capability is immutable: consume it or register a separate small ada
 never rename it or silently change its contract to satisfy one consumer.
 For capability identity, identity_contract is mandatory. Specify concrete code paths,
 exports and runtime conventions for storage, credentials, authenticate, frontend_state,
-logout and expiration. Create the minimal coherent identity runtime needed NOW:
+logout and expiration. Specify the minimal coherent identity runtime needed now:
 session create/resolve/revoke, protected-request authentication, common client credential
 attachment and one frontend identity provider with reload restoration where applicable.
 For non-web apps state the equivalent client integration. Keep registration/login business
